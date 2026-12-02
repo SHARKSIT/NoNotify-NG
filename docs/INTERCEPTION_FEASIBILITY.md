@@ -32,7 +32,7 @@ No global patch, kernel offset, function prologue, syscall number, or firmware s
 
 ## Current prototype
 
-The first `NoNotify-NG.elf` is intentionally a loader smoke test. It checks that the payload entrypoint receives its arguments and returns a status code. It does not call, hook, suppress, or modify notification behavior.
+The current `NoNotify-NG.elf` is a non-mutating symbol-resolution probe. It checks whether `dynlib_resolve_symbol()` can resolve `sceKernelSendNotificationRequest` from the libkernel module in the payload's own process context. It does not call the resolved function, hook other callers, suppress notifications, or modify notification behavior.
 
 ## Next experiments
 
