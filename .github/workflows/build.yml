@@ -30,13 +30,18 @@ jobs:
           repository: PS5Dev/PS5SDK
           path: PS5SDK
 
-      - name: Build PS5SDK CRT
+      - name: Build PS5SDK CRT only
+        env:
+          PS5SDK: ${{ github.workspace }}/PS5SDK
         run: |
-          cmake -S PS5SDK -B PS5SDK/build -G Ninja \
+          cmake -S PS5SDK/crt -B PS5SDK/crt-build -G Ninja \
             -DCMAKE_C_COMPILER=clang \
             -DCMAKE_CXX_COMPILER=clang++ \
-            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/PS5SDK/cmake/toolchain-ps5.cmake"
-          cmake --build PS5SDK/build
+            -DCMAKE_TOOLCHAIN_FILE="$PS5SDK/cmake/toolchain-ps5.cmake" \
+            -DD_CWD="$PS5SDK" \
+            -DD_PS5SDK="$PS5SDK"
+          cmake --build PS5SDK/crt-build --target ps5sdk_crt --verbose
+          test -s PS5SDK/lib/libps5sdk_crt.a
 
       - name: Build NoNotify-NG ELF
         env:
