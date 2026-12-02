@@ -23,11 +23,15 @@ Examples:
 
 These examples establish that payload code can call the notification function. They do **not** establish that all native and payload notifications have an identical caller path, nor do they provide a safe interception mechanism.
 
-## SDK entry point and symbol resolution
+## SDK declaration and CRT resolution
 
-The PS5SDK README documents `payload_main(struct payload_args *)` as the payload entry point. It also documents that the CRT resolves supported dynamic symbols through `dlsym()` before calling the payload entry point.
+The current public PS5SDK source includes:
+- A declaration for `sceKernelSendNotificationRequest` in `ps5/libkernel.h`.
+- A corresponding `DYNLIB_RESOLVE(M_libkernel, sceKernelSendNotificationRequest)` entry in `crt/libkernel.c`.
 
-This is relevant to future research, but it does not prove that the notification function can be safely replaced or intercepted by a payload. A local symbol wrapper would only affect calls that resolve through that wrapper in the relevant process; it cannot be assumed to intercept calls from unrelated processes or native system components.
+This means the audited SDK revision provides a normal CRT resolver stub for this API. An earlier project note incorrectly stated that the entry was absent; that statement has been corrected.
+
+The SDK resolves symbols for the payload's own process/module context before calling `payload_main(struct payload_args *)`. This does not prove that the API can be replaced globally, that calls from other processes pass through the payload's stub, or that caller provenance is available.
 
 ## SDK status and firmware-specific kernel support
 
@@ -46,7 +50,7 @@ The list is not evidence of support for 7.61 or 10.01. No offsets from another f
 
 The SDK README documents a CMake + Ninja build flow, using Clang/LLD and the SDK toolchain file. It requires CMake 3.20 or newer. The SDK must be available locally and referenced through the `PS5SDK` environment variable.
 
-These are build-system prerequisites only. They do not establish that NoNotify-NG has a valid implementation or can run on a particular firmware.
+These are build-system prerequisites only. They do not establish that NoNotify-NG has a functional notification interceptor or can run on a particular firmware.
 
 ## Design constraints
 
@@ -56,18 +60,10 @@ These are build-system prerequisites only. They do not establish that NoNotify-N
 - Do not publish firmware offsets or signatures without a reproducible source and target-firmware validation.
 - If the origin cannot be classified safely, preserve the original behavior (fail open).
 
-## Next research tasks
-
-1. Inspect the SDK's symbol-resolution mechanism and determine whether the API is dynamically resolved in the payload process.
-2. Trace the actual call paths for selected homebrew payloads.
-3. Establish whether a source-aware classification is technically possible without modifying those payloads.
-4. Identify a non-destructive way to test native notification preservation.
-5. Only then select an implementation and define firmware-specific prerequisites.
-
 ## References
 
 - https://github.com/PS5Dev/PS5SDK
+- https://github.com/PS5Dev/PS5SDK/blob/main/ps5/libkernel.h
+- https://github.com/PS5Dev/PS5SDK/blob/main/crt/libkernel.c
 - https://github.com/ps5-payload-dev/shsrv/blob/master/notify.c
 - https://github.com/ps5-payload-dev/elfldr/blob/master/notify.c
-
-This document summarizes publicly visible source patterns. It does not claim that a working interceptor or ELF exists.
