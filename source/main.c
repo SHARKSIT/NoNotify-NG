@@ -1,13 +1,30 @@
 #include <ps5/payload_main.h>
+#include <ps5/libkernel.h>
 
 /*
- * NoNotify-NG diagnostic smoke test.
+ * NoNotify-NG diagnostic symbol-resolution probe.
  *
- * This first ELF only verifies that a PS5SDK payload can be built and
- * entered by the payload loader. It deliberately does not send, suppress,
- * hook, or modify any notification.
+ * This ELF checks whether the PS5SDK resolver can find
+ * sceKernelSendNotificationRequest in the current process context.
+ *
+ * It does not call the notification function, install hooks, patch memory,
+ * suppress notifications, or change system behavior.
+ *
+ * Return codes:
+ *   0 = symbol address resolved
+ *   1 = invalid payload arguments
+ *   2 = symbol not resolved
  */
 int payload_main(struct payload_args *args)
 {
-    return args != 0 ? 0 : 1;
+    if (args == 0) {
+        return 1;
+    }
+
+    uint64_t address = dynlib_resolve_symbol(
+        __DLSYM_MODULE_ID_LIBKERNEL,
+        "sceKernelSendNotificationRequest"
+    );
+
+    return address != 0 ? 0 : 2;
 }
