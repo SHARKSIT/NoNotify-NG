@@ -23,6 +23,12 @@ Examples:
 
 These examples establish that payload code can call the notification function. They do **not** establish that all native and payload notifications have an identical caller path, nor do they provide a safe interception mechanism.
 
+## SDK entry point and symbol resolution
+
+The PS5SDK README documents `payload_main(struct payload_args *)` as the payload entry point. It also documents that the CRT resolves supported dynamic symbols through `dlsym()` before calling the payload entry point.
+
+This is relevant to future research, but it does not prove that the notification function can be safely replaced or intercepted by a payload. A local symbol wrapper would only affect calls that resolve through that wrapper in the relevant process; it cannot be assumed to intercept calls from unrelated processes or native system components.
+
 ## SDK status and firmware-specific kernel support
 
 The PS5Dev/PS5SDK README describes the SDK as work in progress. Its documented kernel-hacking firmware list is limited to:
@@ -35,6 +41,12 @@ The PS5Dev/PS5SDK README describes the SDK as work in progress. Its documented k
 - 4.51
 
 The list is not evidence of support for 7.61 or 10.01. No offsets from another firmware may be copied into a target build and treated as valid.
+
+## Build system
+
+The SDK README documents a CMake + Ninja build flow, using Clang/LLD and the SDK toolchain file. It requires CMake 3.20 or newer. The SDK must be available locally and referenced through the `PS5SDK` environment variable.
+
+These are build-system prerequisites only. They do not establish that NoNotify-NG has a valid implementation or can run on a particular firmware.
 
 ## Design constraints
 
