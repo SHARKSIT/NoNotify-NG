@@ -30,6 +30,9 @@ jobs:
           repository: PS5Dev/PS5SDK
           path: PS5SDK
 
+      - name: Prepare PS5SDK linker script
+        run: cp PS5SDK/linker.x linker.x
+
       - name: Configure freestanding C compilation
         run: |
           cat > "$GITHUB_WORKSPACE/freestanding.cmake" <<'EOF'
