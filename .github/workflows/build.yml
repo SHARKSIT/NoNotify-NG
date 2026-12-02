@@ -30,6 +30,12 @@ jobs:
           repository: PS5Dev/PS5SDK
           path: PS5SDK
 
+      - name: Configure freestanding C compilation
+        run: |
+          cat > "$GITHUB_WORKSPACE/freestanding.cmake" <<'EOF'
+          add_compile_options("$<$<COMPILE_LANGUAGE:C>:-ffreestanding>")
+          EOF
+
       - name: Build PS5SDK CRT
         env:
           PS5SDK: ${{ github.workspace }}/PS5SDK
@@ -41,6 +47,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="$PS5SDK/cmake/toolchain-ps5.cmake" \
             -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
             -DCMAKE_C_STANDARD_INCLUDE_DIRECTORIES="$PS5SDK" \
+            -DCMAKE_PROJECT_INCLUDE="$GITHUB_WORKSPACE/freestanding.cmake" \
             -DD_CWD="$PS5SDK" \
             -DD_PS5SDK="$PS5SDK"
           cmake --build PS5SDK/crt-build --target ps5sdk_crt --verbose
