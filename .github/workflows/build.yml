@@ -15,6 +15,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - firmware: "0x761"
+            firmware_name: "7.61"
+          - firmware: "0x1001"
+            firmware_name: "10.01"
     steps:
       - name: Checkout NoNotify-NG
         uses: actions/checkout@v4
@@ -42,7 +50,7 @@ jobs:
       - name: Build PS5SDK CRT
         env:
           PS5SDK: ${{ github.workspace }}/PS5SDK
-          PS5SDK_FW: "0x403"
+          PS5SDK_FW: ${{ matrix.firmware }}
         run: |
           cmake -S PS5SDK/crt -B PS5SDK/crt-build -G Ninja \
             -DCMAKE_C_COMPILER=clang \
@@ -59,7 +67,7 @@ jobs:
       - name: Build NoNotify-NG ELF
         env:
           PS5SDK: ${{ github.workspace }}/PS5SDK
-          PS5SDK_FW: "0x403"
+          PS5SDK_FW: ${{ matrix.firmware }}
         run: |
           cmake -S . -B build-cmake -G Ninja \
             -DCMAKE_C_COMPILER=clang \
@@ -74,9 +82,9 @@ jobs:
           test -s build/NoNotify-NG.elf
           file build/NoNotify-NG.elf
 
-      - name: Upload ELF artifact
+      - name: Upload diagnostic ELF
         uses: actions/upload-artifact@v4
         with:
-          name: NoNotify-NG-diagnostic-ELF
+          name: NoNotify-NG-diagnostic-FW-${{ matrix.firmware_name }}
           path: build/NoNotify-NG.elf
           if-no-files-found: error
