@@ -41,6 +41,9 @@ jobs:
       - name: Prepare PS5SDK linker script
         run: cp PS5SDK/linker.x linker.x
 
+      - name: Exclude unused kernel hacking helpers
+        run: rm PS5SDK/crt/kernel_helpers.c
+
       - name: Configure freestanding C compilation
         run: |
           cat > "$GITHUB_WORKSPACE/freestanding.cmake" <<'EOF'
