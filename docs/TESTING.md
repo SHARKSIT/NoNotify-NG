@@ -2,13 +2,16 @@
 
 No firmware is currently marked as supported. A successful build is not proof of runtime compatibility.
 
-## Test matrix
+## Initial target matrix
 
-Record one row for every tested firmware and console model.
+These are planned research targets, not confirmed support claims.
 
 | Firmware | Console model | Build | Payload notices suppressed | Native notices preserved | Stability | Status |
 |---|---|---|---|---|---|---|
-| TBD | TBD | Not available | Not tested | Not tested | Not tested | Not supported |
+| 7.61 | PS5 Slim | Not available | Not tested | Not tested | Not tested | Research target |
+| 10.01 | PS5 Pro | Not available | Not tested | Not tested | Not tested | Research target |
+
+Do not run a build against either target until the implementation has a verified firmware-specific path and a recovery plan.
 
 ## Required test cases
 
