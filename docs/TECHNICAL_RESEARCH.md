@@ -68,7 +68,7 @@ A kernel-level design is not approved until the call chain, caller provenance, a
 
 ## SDK source-audit update (2026-12-02)
 
-A source audit of the current public PS5SDK found no `sceKernelSendNotificationRequest` entry in its `crt/libkernel.c` resolver table. The SDK DLSym mechanism resolves documented symbols from loaded modules, but does not document a supported system-wide function replacement mechanism. This narrows the available SDK-supported path; it does not prove that the symbol is absent from the console or establish a safe interception method. See [Interception Feasibility](INTERCEPTION_FEASIBILITY.md) for the audit scope and next experiments.
+A source audit of the current public PS5SDK confirms that `ps5/libkernel.h` declares `sceKernelSendNotificationRequest` and `crt/libkernel.c` includes a `DYNLIB_RESOLVE` entry for it. This allows normal symbol resolution in the payload's own process/module context. The SDK DLSym mechanism does not document a supported system-wide function replacement mechanism, nor does the resolver establish interception of calls from unrelated processes. See [Interception Feasibility](INTERCEPTION_FEASIBILITY.md) for the audit scope and next experiments.
 
 ## Initial conclusion
 
