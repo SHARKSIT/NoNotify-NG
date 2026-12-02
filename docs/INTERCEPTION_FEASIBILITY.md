@@ -6,34 +6,38 @@
 
 ## Scope
 
-This audit checks what the current public PS5Dev/PS5SDK source actually provides for resolving `sceKernelSendNotificationRequest`. It does not inspect a retail console binary and is not a reverse-engineered specification of the notification subsystem.
+This audit checks what the current public PS5Dev/PS5SDK source provides for resolving `sceKernelSendNotificationRequest`. It does not inspect a retail console binary and is not a reverse-engineered specification of the notification subsystem.
 
 ## Sources inspected
 
 - `PS5Dev/PS5SDK` current `main` tree.
+- `ps5/libkernel.h`.
 - `crt/libkernel.c`.
-- `crt/dlsym.c`.
 - `docs/dlsym.md`.
 - Public payload examples in `ps5-payload-dev/shsrv/notify.c` and `ps5-payload-dev/elfldr/notify.c`.
 
-## Findings
+## Corrected findings
 
-1. The public payload examples declare `sceKernelSendNotificationRequest` directly and call it with a request structure. This demonstrates use of the API by those payloads; it does not demonstrate a global hook or caller-identification facility.
-2. The current PS5SDK `crt/libkernel.c` source does not contain a `_Fn_` entry for `sceKernelSendNotificationRequest`. Therefore the SDK's standard libkernel CRT resolver does not expose this function through its generated libkernel function-stub table at the audited revision.
-3. The SDK's DLSym documentation describes resolving symbols from loaded modules using `DYNLIB_RESOLVE` and `dynlib_resolve_symbol`, after module initialization. That is a module symbol-resolution mechanism, not a documented facility for replacing an existing function in other processes.
-4. The absence of this API from the SDK CRT table does not prove that the symbol is unavailable from the console's libkernel, nor does it prove that a manually resolved symbol would be interceptable. Those questions require target-firmware investigation.
-5. The SDK's documented `payload_main()` entrypoint and CRT initialization order do not, by themselves, provide a supported system-wide interception point.
+1. The public payload examples declare and call `sceKernelSendNotificationRequest`; this demonstrates use of the API, not a global hook or caller-identification facility.
+2. **Correction to the earlier audit:** the current PS5SDK `ps5/libkernel.h` declares `sceKernelSendNotificationRequest`, and `crt/libkernel.c` contains `DYNLIB_RESOLVE(M_libkernel, sceKernelSendNotificationRequest)`. The SDK CRT therefore includes a resolver stub for this API at the audited revision.
+3. This CRT resolution is performed for the payload's own process/module context. It does not document a supported mechanism for replacing the function in unrelated processes or for distinguishing payload-originated calls from native system calls.
+4. The DLSym documentation describes resolving symbols from loaded modules. It does not describe a system-wide interception facility.
+5. The presence of a resolver entry is useful for building and linking a payload, but it does not establish that selective suppression is safe or possible on a given retail firmware.
 
 ## Consequence for NoNotify-NG
 
-A normal payload that merely resolves or declares `sceKernelSendNotificationRequest` cannot be assumed to intercept calls made by unrelated processes or native system components. Adding a local wrapper would only be a controlled experiment for calls that are demonstrably routed through that wrapper.
+A payload can link against the SDK's notification API, but a local wrapper cannot be assumed to intercept calls made by unrelated processes or native system components. Any interception design must first establish its actual scope and caller provenance.
 
 No global patch, kernel offset, function prologue, syscall number, or firmware support claim is justified by this audit.
 
+## Current prototype
+
+The first `NoNotify-NG.elf` is intentionally a loader smoke test. It checks that the payload entrypoint receives its arguments and returns a status code. It does not call, hook, suppress, or modify notification behavior.
+
 ## Next experiments
 
-1. Build a harmless symbol-resolution probe that reports only whether the target process can resolve the API from the expected module; it must not patch or replace the function.
-2. Compare the result on each target firmware independently (initial targets: PS5 Slim 7.61 and PS5 Pro 10.01).
+1. Verify the smoke-test ELF builds and loads on the first target console.
+2. Develop a separate, non-mutating symbol-resolution probe using verified module handles and API signatures for each target firmware.
 3. Trace representative payload call paths and determine whether calls are direct imports, explicit dynamic lookups, or routed through a shared helper.
 4. Identify a reliable caller-provenance signal before considering selective suppression.
 5. Keep all unclassified calls on the original behavior path (fail open).
@@ -42,6 +46,7 @@ No global patch, kernel offset, function prologue, syscall number, or firmware s
 
 - PS5SDK: https://github.com/PS5Dev/PS5SDK
 - DLSym documentation: https://github.com/PS5Dev/PS5SDK/blob/main/docs/dlsym.md
+- SDK libkernel header: https://github.com/PS5Dev/PS5SDK/blob/main/ps5/libkernel.h
 - SDK libkernel CRT source: https://github.com/PS5Dev/PS5SDK/blob/main/crt/libkernel.c
 - shsrv notification example: https://github.com/ps5-payload-dev/shsrv/blob/master/notify.c
 - elfldr notification example: https://github.com/ps5-payload-dev/elfldr/blob/master/notify.c
