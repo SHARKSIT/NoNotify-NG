@@ -40,6 +40,7 @@ jobs:
             -DCMAKE_CXX_COMPILER=clang++ \
             -DCMAKE_TOOLCHAIN_FILE="$PS5SDK/cmake/toolchain-ps5.cmake" \
             -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+            -DCMAKE_C_STANDARD_INCLUDE_DIRECTORIES="$PS5SDK" \
             -DD_CWD="$PS5SDK" \
             -DD_PS5SDK="$PS5SDK"
           cmake --build PS5SDK/crt-build --target ps5sdk_crt --verbose
@@ -54,6 +55,7 @@ jobs:
             -DCMAKE_C_COMPILER=clang \
             -DCMAKE_TOOLCHAIN_FILE="$PS5SDK/cmake/toolchain-ps5.cmake" \
             -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY \
+            -DCMAKE_C_STANDARD_INCLUDE_DIRECTORIES="$PS5SDK" \
             -DD_CWD="$PS5SDK" \
             -DD_PS5SDK="$PS5SDK" \
             -DCMAKE_EXE_LINKER_FLAGS="-fuse-ld=lld -Xlinker -T $PS5SDK/linker.x -Wl,--build-id=none -Wl,-z,norelro"
