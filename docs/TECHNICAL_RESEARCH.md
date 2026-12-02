@@ -57,6 +57,18 @@ A system-wide hook could potentially observe notification requests from multiple
 
 A kernel-level design is not approved until the call chain, caller provenance, and safe pass-through behavior are demonstrated on each target firmware.
 
+## Public payload source audit (2026-12-02)
+
+The following source files were inspected directly:
+
+- `itsPLK/ps5-payload-manager/src/notification.c`: `pldmgr_notify()` formats text into `req.message` and calls `sceKernelSendNotificationRequest(0, &req, sizeof(req), 0)`.
+- `ps5-payload-dev/ftpsrv/notify.c`: `notify()` formats text into the same request shape and calls the same Sony API on PS5 builds.
+- `ps5-payload-dev/websrv/src/ps5/notify.c`: `notify()` also calls the same Sony API.
+
+This is concrete evidence that at least these independent payload projects use the same exported notification API. It does **not** prove that every payload uses it, that the API's internal implementation is a single interceptable path, or that the caller can be safely classified as a payload rather than native system code.
+
+The request structures in these examples reserve 45 bytes followed by a 3075-byte message buffer. This observed layout is not treated as a guaranteed ABI for every firmware or caller.
+
 ## Required evidence before implementation
 
 1. Identify the actual notification entry point used by representative payloads.
