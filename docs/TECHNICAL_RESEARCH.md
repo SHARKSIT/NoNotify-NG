@@ -66,6 +66,10 @@ A kernel-level design is not approved until the call chain, caller provenance, a
 5. Verify thread-safety, re-entrancy, and safe restoration/unload behavior.
 6. Confirm that the payload can initialize silently and fail open (pass notifications through) if setup is incomplete.
 
+## SDK source-audit update (2026-12-02)
+
+A source audit of the current public PS5SDK found no `sceKernelSendNotificationRequest` entry in its `crt/libkernel.c` resolver table. The SDK DLSym mechanism resolves documented symbols from loaded modules, but does not document a supported system-wide function replacement mechanism. This narrows the available SDK-supported path; it does not prove that the symbol is absent from the console or establish a safe interception method. See [Interception Feasibility](INTERCEPTION_FEASIBILITY.md) for the audit scope and next experiments.
+
 ## Initial conclusion
 
 A global unconditional block is explicitly rejected because it conflicts with the system-notification preservation requirement.
