@@ -1,0 +1,58 @@
+name: Build NoNotify-NG
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "source/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout NoNotify-NG
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld cmake ninja-build
+
+      - name: Checkout PS5SDK
+        uses: actions/checkout@v4
+        with:
+          repository: PS5Dev/PS5SDK
+          path: PS5SDK
+
+      - name: Build PS5SDK CRT
+        run: |
+          cmake -S PS5SDK -B PS5SDK/build -G Ninja \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/PS5SDK/cmake/toolchain-ps5.cmake"
+          cmake --build PS5SDK/build
+
+      - name: Build NoNotify-NG ELF
+        env:
+          PS5SDK: ${{ github.workspace }}/PS5SDK
+          PS5SDK_FW: "0x403"
+        run: |
+          cmake -S . -B build-cmake -G Ninja \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_TOOLCHAIN_FILE="$PS5SDK/cmake/toolchain-ps5.cmake"
+          cmake --build build-cmake --verbose
+          test -s build/NoNotify-NG.elf
+          file build/NoNotify-NG.elf
+
+      - name: Upload ELF artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoNotify-NG-diagnostic-ELF
+          path: build/NoNotify-NG.elf
+          if-no-files-found: error
