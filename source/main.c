@@ -1,5 +1,6 @@
+#include <stddef.h>
+#include <stdint.h>
 #include <fcntl.h>
-#include <unistd.h>
 
 #include <ps5/payload_main.h>
 #include <ps5/libkernel.h>
@@ -7,9 +8,9 @@
 /*
  * NoNotify-NG diagnostic symbol-resolution probe.
  *
- * Writes a plain-text result to /data/NoNotify-NG-diagnostic.txt so the
- * result can be inspected with a PS5 file manager. The probe does not call
- * the notification API, install hooks, patch memory, or suppress anything.
+ * Uses the PS5SDK libkernel syscall wrappers (_open/_write/_close).
+ * This probe does not call the notification API, install hooks, patch
+ * memory, or suppress notifications.
  *
  * Return codes:
  *   0 = symbol resolved and result file written
@@ -21,7 +22,7 @@
 static int write_result(const char *message)
 {
     const char *path = "/data/NoNotify-NG-diagnostic.txt";
-    int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
+    int fd = _open(path, O_WRONLY | O_CREAT | O_TRUNC, 0666);
     if (fd < 0) {
         return -1;
     }
@@ -31,10 +32,10 @@ static int write_result(const char *message)
         length++;
     }
 
-    ssize_t written = write(fd, message, length);
-    int close_result = close(fd);
+    size_t written = _write(fd, message, length);
+    int close_result = _close(fd);
 
-    if (written != (ssize_t)length || close_result < 0) {
+    if (written != length || close_result < 0) {
         return -1;
     }
 
@@ -43,7 +44,7 @@ static int write_result(const char *message)
 
 int payload_main(struct payload_args *args)
 {
-    if (args == 0) {
+    if (args == NULL) {
         return 1;
     }
 
